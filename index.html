@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donation Admin Dashboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;600;700&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg:#0f1225;
+      --bg-soft:#141734;
+      --card:#1a1f4a;
+      --muted:#8a93b2;
+      --text:#eef0ff;
+      --accent: linear-gradient(135deg,#8a5cff, #ff6ea9 60%, #ffa36b);
+      --green:#14d18c;
+      --red:#ff6b6b;
+      --yellow:#ffd166;
+      --shadow: 0 10px 30px rgba(0,0,0,.25);
+      --radius: 16px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background: radial-gradient(1200px 600px at 10% -10%, #2a2f70 0%, transparent 60%) ,
+                                     radial-gradient(1200px 600px at 110% 10%, #612b63 0%, transparent 60%) ,
+                                     var(--bg);
+      color:var(--text); font-family:'Sora', system-ui, sans-serif;
+      display:flex; min-height:100vh;
+    }
+
+    .app{display:grid; grid-template-columns: 260px 1fr; width:100%;}
+
+    .sidebar{
+      position:sticky; top:0; align-self:start; height:100vh; overflow:auto;
+      background:linear-gradient(180deg,#1a1d3e, #1b1f48 40%, #161a3a 100%);
+      padding:22px 16px; box-shadow:var(--shadow);
+    }
+    .brand{display:flex; align-items:center; gap:10px; margin-bottom:22px}
+    .brand .logo{width:38px; height:38px; border-radius:12px; background:var(--accent);}
+    .brand h1{font-size:1.15rem; margin:0; font-weight:700; letter-spacing:.3px}
+
+    .nav{display:flex; flex-direction:column; gap:8px}
+    .nav button{
+      all:unset; display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; cursor:pointer;
+      color:var(--text); opacity:.85; transition:all .2s ease; border:1px solid transparent;
+    }
+    .nav button:hover{background:#242a63; opacity:1}
+    .nav button.active{background:#2a3183; border-color:#4751d9}
+
+    .icon{width:18px; height:18px; background:currentColor; mask-size:cover; -webkit-mask-size:cover}
+
+    .header{display:flex; align-items:center; gap:16px; padding:18px 24px; position:sticky; top:0; z-index:2;
+      background:linear-gradient(90deg, rgba(32,36,90,.8), rgba(30,26,70,.6)); backdrop-filter: blur(8px);
+      border-bottom:1px solid rgba(255,255,255,.07); flex-wrap:wrap;}
+    .header .title{font-weight:700; font-size:1.1rem; letter-spacing:.25px}
+    .spacer{flex:1}
+    .search{position:relative; flex:1; min-width:200px}
+    .search input{width:100%; background:#15183a; color:var(--text); border:1px solid #2b337a; border-radius:12px; padding:10px 12px;}
+
+    .main{padding:24px;}
+
+    .cards{display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:16px;}
+    .card{background:linear-gradient(180deg,#1c2259,#1a1f4a); border:1px solid #2c3696; border-radius:var(--radius); box-shadow:var(--shadow); padding:16px}
+    .card h3{margin:0 0 6px; font-size:.9rem; color:#c9cdf7}
+    .metric{font-size:1.6rem; font-weight:800; letter-spacing:.3px}
+    .sub{font-size:.8rem; color:var(--muted)}
+
+    .panel{margin-top:18px; display:grid; grid-template-columns: 2fr 1fr; gap:16px}
+    .panel .block{background:linear-gradient(180deg,#1b2052,#181d45); border:1px solid #313a98; border-radius:var(--radius); box-shadow:var(--shadow); padding:16px}
+
+    .form-row{display:grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap:10px; margin-bottom:12px}
+    input, select, button, textarea{
+      padding:10px 12px; border-radius:12px; border:1px solid #2a327a; background:#121642; color:var(--text);
+    }
+    button.primary{background:var(--accent); border:none; color:white; font-weight:700; cursor:pointer}
+    button.ghost{background:#1a1f4a; border-color:#313a98; cursor:pointer}
+    button.warning{background: #ff8c6b; border:none; color:#2a0d00}
+    button.danger{background: #ff6b6b; border:none; color:white}
+
+    .table-wrap{overflow:auto; border:1px solid #2d358a; border-radius:14px}
+    table{width:100%; border-collapse:collapse; background:#121642; font-size:0.9rem}
+    th, td{padding:10px; border-bottom:1px solid #2a327a;}
+    th{background:#1a1f4a; position:sticky; top:0}
+    tr:hover td{background:#151a4a}
+    .actions{display:flex; flex-wrap:wrap; gap:6px}
+
+    section{display:none}
+    section.active{display:block}
+
+    @media (max-width:820px){
+      .app{grid-template-columns: 72px 1fr}
+      .brand h1{display:none}
+      .nav button span{display:none}
+      .sidebar{padding:16px 8px}
+    }
+    @media (max-width:600px){
+      .panel{grid-template-columns:1fr}
+      .header{padding:12px}
+      .main{padding:12px}
+    }
+  </style>
+</head>
+<body>
+ <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand"><div class="logo"></div><h1>Donation Panel</h1></div>
+      <nav class="nav">
+        <button class="active" data-target="dashboard"><i class="fa fa-dashboard"></i><span>Dashboard</span></button>
+        <button data-target="contributions"><i class="fa-solid fa-hand-holding-dollar"></i><span>Contributions</span></button>
+        <button data-target="expenses"><i class="fa-solid fa-receipt"></i><span>Expenses</span></button>
+        <button data-target="reports"><i class="fa-solid fa-chart-line"></i> <span>Reports</span></button>
+      </nav>
+    </aside>
+
+    <!-- Content -->
+    <div>
+      <header class="header">
+        <div class="title">Epahubb Donation Dashboard</div>
+        <div class="spacer"></div>
+        <div class="search"><input id="globalSearch" placeholder="Search contributors... (Ctrl+/)" /></div>
+      </header>
+
+      <main class="main">
+        <!-- Dashboard -->
+        <section id="dashboard" class="active">
+          <div class="cards">
+            <div class="card">
+              <h3>Total Donation</h3>
+              <div class="metric" id="mTotalDonation">$0</div>
+              <div class="sub" id="mTotalContribCount">0 contributors</div>
+            </div>
+            <div class="card">
+              <h3>Total Expenses</h3>
+              <div class="metric" id="mTotalExpenses">$0</div>
+              <div class="sub" id="mExpenseCount">0 items</div>
+            </div>
+            <div class="card">
+              <h3>Money Invested</h3>
+              <div class="metric" id="mInvested">$0</div>
+              <div class="sub">Update below</div>
+            </div>
+            <div class="card">
+              <h3>Profit / Loss</h3>
+              <div class="metric" id="mPnL">$0</div>
+              <div class="sub" id="mPnLNote">—</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="block">
+              <h3>Key Statistics</h3>
+              <canvas id="statChart" height="110"></canvas>
+            </div>
+            <div class="block">
+              <h3>Set Money Invested</h3>
+              <div class="form-row">
+                <input id="investedInput" type="number" step="0.01" placeholder="Amount invested" />
+                <button class="primary" id="saveInvested">Save</button>
+                <button class="ghost" id="resetData">Reset All Data</button>
+              </div>
+              <p class="sub">Invested amount is stored locally (browser) and used to compute Profit/Loss.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Contributions -->
+        <section id="contributions">
+          <div class="block" style="margin-bottom:16px">
+            <h3>Add / Edit Contributor</h3>
+            <div class="form-row">
+              <input id="cName" placeholder="Full name" />
+              <input id="cAmount" type="number" step="0.01" placeholder="Amount" />
+              <input id="cDate" type="date" />
+              <select id="cCategory">
+                <option value="Family">Family</option>
+                <option value="Friends">Friends</option>
+                <option value="Church">Church</option>
+                <option value="Military">Military</option>
+                <option value="Town Members">Town Members</option>
+                <option value="Guest">Guest</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <button class="primary" id="saveContributor">Save Contributor</button>
+              <button class="ghost" id="clearContributor">Clear</button>
+              <input id="cSearch" placeholder="Search by name or category" />
+              <select id="cFilter">
+                <option value="">All Categories</option>
+                <option>Family</option>
+                <option>Friends</option>
+                <option>Church</option>
+                <option>Military</option>
+                <option>Town Members</option>
+                <option>Guest</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="contributorsTable">
+              <thead>
+                <tr>
+                  <th style="width:26%">Name</th>
+                  <th style="width:14%">Amount</th>
+                  <th style="width:16%">Date</th>
+                  <th style="width:16%">Category</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Expenses -->
+        <section id="expenses">
+          <div class="block" style="margin-bottom:16px">
+            <h3>Add Expense</h3>
+            <div class="form-row">
+              <input id="eName" placeholder="Expense name" />
+              <input id="eAmount" type="number" step="0.01" placeholder="Amount" />
+              <input id="eDate" type="date" />
+              <button class="primary" id="addExpense">Add Expense</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="expensesTable">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Amount</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Reports -->
+        <section id="reports">
+          <div class="cards">
+            <div class="card"><h3>Total Donation</h3><div class="metric" id="rDonation">$0</div></div>
+            <div class="card"><h3>Total Expenses</h3><div class="metric" id="rExpenses">$0</div></div>
+            <div class="card"><h3>Money Invested</h3><div class="metric" id="rInvested">$0</div></div>
+            <div class="card"><h3>Profit / Loss</h3><div class="metric" id="rPnL">$0</div></div>
+          </div>
+
+          <div class="panel">
+            <div class="block">
+              <h3>Contributors by Category</h3>
+              <canvas id="categoryChart" height="120"></canvas>
+            </div>
+            <div class="block">
+              <h3>Notes</h3>
+              <textarea id="reportNotes" rows="8" placeholder="Add report notes... (saved locally)"></textarea>
+              <div style="margin-top:10px; display:flex; gap:10px"><button class="primary" id="saveNotes">Save Notes</button><button class="ghost" id="clearNotes">Clear Notes</button></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // ===== Utilities & State =====
+    const $ = s => document.querySelector(s);
+    const $$ = s => document.querySelectorAll(s);
+
+    const store = {
+      get(){
+        const raw = localStorage.getItem('donation-dashboard');
+        if(!raw) return {contributors:[], expenses:[], invested:0, notes:''};
+        try{ return JSON.parse(raw) }catch{ return {contributors:[], expenses:[], invested:0, notes:''} }
+      },
+      set(data){ localStorage.setItem('donation-dashboard', JSON.stringify(data)); }
+    };
+
+    let state = store.get();
+    let editId = null; // contributor being edited
+
+    const fmt = v => new Intl.NumberFormat(undefined,{style:'currency', currency:'GHS', maximumFractionDigits:2}).format(Number(v||0));
+
+    // ===== Navigation =====
+    $$('.nav button').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        $$('.nav button').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.target;
+        $$('main section').forEach(s=>s.classList.remove('active'));
+        $('#'+target).classList.add('active');
+        if(target==='reports'){ renderReports(); drawCategoryChart(); }
+        if(target==='dashboard'){ drawStatChart(); }
+      })
+    })
+
+    // Global search shortcut
+    document.addEventListener('keydown', (e)=>{ if(e.key==='/' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); $('#globalSearch').focus(); }});
+    $('#globalSearch').addEventListener('input', (e)=>{
+      const term = e.target.value.toLowerCase().trim();
+      $('#contributions').classList.add('active');
+      $$('.nav button').forEach(b=>b.classList.remove('active'));
+      $$('.nav button')[1].classList.add('active');
+      renderContributors(term, $('#cFilter').value);
+    });
+
+    // ===== Dashboard =====
+    $('#saveInvested').addEventListener('click', ()=>{
+      const v = parseFloat($('#investedInput').value||0);
+      state.invested = isNaN(v)?0:v; save(); updateMetrics(); drawStatChart(); renderReports();
+      $('#investedInput').value = '';
+    })
+
+    $('#resetData').addEventListener('click', ()=>{
+      if(confirm('Reset ALL data? This cannot be undone.')){
+        state = {contributors:[], expenses:[], invested:0, notes:''}; save(); refreshAll();
+      }
+    })
+
+    function totals(){
+      const donation = state.contributors.reduce((s,c)=>s+Number(c.amount||0),0);
+      const expenses = state.expenses.reduce((s,e)=>s+Number(e.amount||0),0);
+      const invested = Number(state.invested||0);
+      const pnl = donation - expenses - invested;
+      return {donation, expenses, invested, pnl, contributors: state.contributors.length};
+    }
+
+    function updateMetrics(){
+      const t = totals();
+      $('#mTotalDonation').textContent = fmt(t.donation);
+      $('#mTotalContribCount').textContent = `${t.contributors} contributor${t.contributors===1?'':'s'}`;
+      $('#mTotalExpenses').textContent = fmt(t.expenses);
+      $('#mExpenseCount').textContent = `${state.expenses.length} item${state.expenses.length===1?'':'s'}`;
+      $('#mInvested').textContent = fmt(t.invested);
+      $('#mPnL').textContent = fmt(t.pnl);
+      $('#mPnLNote').textContent = t.pnl>=0? 'Profit' : 'Loss';
+    }
+
+    // ===== Chart: Dashboard (Contributors / Profit / Loss) =====
+    let statChart;
+    function drawStatChart(){
+      const t = totals();
+      const loss = t.pnl<0? Math.abs(t.pnl):0;
+      const profit = t.pnl>0? t.pnl:0;
+      const data = {
+        labels:['Contributors','Profit','Loss'],
+        datasets:[{
+          label:'Stats', data:[t.contributors, profit, loss]
+        }]
+      };
+      const ctx = document.getElementById('statChart');
+      if(statChart){ statChart.data=data; statChart.update(); return; }
+      statChart = new Chart(ctx,{ type:'bar', data, options:{ responsive:true, plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true } } } });
+    }
+
+    // ===== Contributions CRUD =====
+    function renderContributors(searchTerm='', categoryFilter=''){
+      const tbody = $('#contributorsTable tbody');
+      tbody.innerHTML='';
+      const rows = state.contributors
+        .filter(c=>{
+          const matchTerm = (c.name+ ' ' + c.category).toLowerCase().includes(searchTerm.toLowerCase());
+          const matchCat = categoryFilter? c.category===categoryFilter : true;
+          return matchTerm && matchCat;
+        })
+        .sort((a,b)=> new Date(b.date||0) - new Date(a.date||0));
+
+      for(const c of rows){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${c.name}</td>
+          <td>${fmt(c.amount)}</td>
+          <td>${c.date? new Date(c.date).toLocaleDateString():''}</td>
+          <td>${c.category}</td>
+          <td class="actions">
+            <button class="warning" data-edit="${c.id}">Edit</button>
+            <button class="danger" data-del="${c.id}">Delete</button>
+          </td>`;
+        tbody.appendChild(tr);
+      }
+
+      // Bind actions
+      tbody.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click', ()=>{
+        const c = state.contributors.find(x=>x.id===btn.dataset.edit);
+        if(!c) return; editId = c.id;
+        $('#cName').value=c.name; $('#cAmount').value=c.amount; $('#cDate').value=c.date; $('#cCategory').value=c.category;
+        window.scrollTo({ top:0, behavior:'smooth'});
+      }));
+      tbody.querySelectorAll('[data-del]').forEach(btn=>btn.addEventListener('click', ()=>{
+        const id = btn.dataset.del;
+        if(confirm('Delete this contributor?')){
+          state.contributors = state.contributors.filter(x=>x.id!==id); save(); renderContributors($('#cSearch').value, $('#cFilter').value); updateMetrics(); drawStatChart(); renderReports();
+        }
+      }));
+    }
+
+    function uuid(){ return crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2); }
+
+    $('#saveContributor').addEventListener('click', ()=>{
+      const name = $('#cName').value.trim();
+      const amount = parseFloat($('#cAmount').value||0);
+      const date = $('#cDate').value || new Date().toISOString().slice(0,10);
+      const category = $('#cCategory').value;
+      if(!name || !amount){ alert('Name and amount are required.'); return; }
+
+      if(editId){
+        const c = state.contributors.find(x=>x.id===editId); if(c){ c.name=name; c.amount=amount; c.date=date; c.category=category; }
+        editId=null;
+      }else{
+        state.contributors.push({id:uuid(), name, amount, date, category});
+      }
+      save(); clearContributorForm(); renderContributors($('#cSearch').value, $('#cFilter').value); updateMetrics(); drawStatChart(); renderReports();
+    })
+
+    $('#clearContributor').addEventListener('click', ()=>{ editId=null; clearContributorForm(); })
+    function clearContributorForm(){ $('#cName').value=''; $('#cAmount').value=''; $('#cDate').value=''; $('#cCategory').value='Family'; }
+
+    $('#cSearch').addEventListener('input', ()=> renderContributors($('#cSearch').value, $('#cFilter').value));
+    $('#cFilter').addEventListener('change', ()=> renderContributors($('#cSearch').value, $('#cFilter').value));
+
+    // ===== Expenses =====
+    function renderExpenses(){
+      const tbody = $('#expensesTable tbody'); tbody.innerHTML='';
+      for(const e of state.expenses.sort((a,b)=> new Date(b.date||0)-new Date(a.date||0))){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${e.name}</td>
+          <td>${fmt(e.amount)}</td>
+          <td>${e.date? new Date(e.date).toLocaleDateString():''}</td>
+          <td class="actions">
+            <button class="danger" data-del-exp="${e.id}">Delete</button>
+          </td>`;
+        tbody.appendChild(tr);
+      }
+      tbody.querySelectorAll('[data-del-exp]').forEach(btn=>btn.addEventListener('click', ()=>{
+        if(confirm('Delete this expense?')){
+          state.expenses = state.expenses.filter(x=>x.id!==btn.dataset.delExp);
+          save(); renderExpenses(); updateMetrics(); drawStatChart(); renderReports();
+        }
+      }))
+    }
+
+    $('#addExpense').addEventListener('click', ()=>{
+      const name = $('#eName').value.trim();
+      const amount = parseFloat($('#eAmount').value||0);
+      const date = $('#eDate').value || new Date().toISOString().slice(0,10);
+      if(!name || !amount){ alert('Expense name and amount are required.'); return; }
+      state.expenses.push({id:uuid(), name, amount, date}); save(); $('#eName').value=''; $('#eAmount').value=''; $('#eDate').value='';
+      renderExpenses(); updateMetrics(); drawStatChart(); renderReports();
+    })
+
+    // ===== Reports =====
+    function renderReports(){
+      const t = totals();
+      $('#rDonation').textContent = fmt(t.donation);
+      $('#rExpenses').textContent = fmt(t.expenses);
+      $('#rInvested').textContent = fmt(t.invested);
+      $('#rPnL').textContent = fmt(t.pnl);
+      $('#reportNotes').value = state.notes||'';
+    }
+
+    $('#saveNotes').addEventListener('click', ()=>{ state.notes = $('#reportNotes').value; save(); alert('Notes saved.'); })
+    $('#clearNotes').addEventListener('click', ()=>{ $('#reportNotes').value=''; state.notes=''; save(); })
+
+    let categoryChart;
+    function drawCategoryChart(){
+      const counts = ['Family','Friends','Church','Military','Town Members','Guest'].map(cat=> state.contributors.filter(c=>c.category===cat).length );
+      const data = { labels:['Family','Friends','Church','Military','Town Members','Guest'], datasets:[{ label:'Contributors', data:counts }] };
+      const ctx = document.getElementById('categoryChart');
+      if(categoryChart){ categoryChart.data=data; categoryChart.update(); return; }
+      categoryChart = new Chart(ctx,{ type:'doughnut', data, options:{ responsive:true, plugins:{legend:{position:'bottom'}} } });
+    }
+
+    // ===== Persistence & Refresh =====
+    function save(){ store.set(state); }
+    function refreshAll(){ updateMetrics(); drawStatChart(); renderContributors(); renderExpenses(); renderReports(); drawCategoryChart(); }
+
+    // Boot
+    refreshAll();
+  </script>
+</body>
+</html>
